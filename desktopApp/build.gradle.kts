@@ -79,7 +79,7 @@ compose.desktop {
         // reflection make that a minefield, so ship unminified for now.
         buildTypes.release.proguard { isEnabled.set(false) }
         nativeDistributions {
-            modules("jdk.unsupported")
+            modules("jdk.unsupported", "jdk.security.auth", "jdk.net")
             packageName = "vpn-chain"
             packageVersion = appVersion
             linux { iconFile.set(project.file("icons/vpn-chain.png")) }
