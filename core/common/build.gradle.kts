@@ -10,5 +10,9 @@ kotlin {
             api(libs.kotlinx.coroutines.core)
             implementation(libs.koin.core)
         }
+        desktopMain.dependencies {
+            implementation(libs.dbus.java.core)
+            implementation(libs.dbus.java.transport.native.unixsocket)
+        }
     }
 }

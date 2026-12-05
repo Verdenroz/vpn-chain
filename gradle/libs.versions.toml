@@ -34,6 +34,8 @@ camerax = "1.6.1"
 mlkitBarcode = "17.3.0"
 # X25519 for WARP registration keys (the JDK's XDH provider is Android 13+).
 tink = "1.23.0"
+# StatusNotifierItem tray over DBus. 5.x runs on JDK 17; 6.x needs 21.
+dbusJava = "5.2.2"
 
 [libraries]
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -63,6 +65,8 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 androidx-camera-mlkit-vision = { group = "androidx.camera", name = "camera-mlkit-vision", version.ref = "camerax" }
 mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcode" }
 tink = { group = "com.google.crypto.tink", name = "tink", version.ref = "tink" }
+dbus-java-core = { group = "com.github.hypfvieh", name = "dbus-java-core", version.ref = "dbusJava" }
+dbus-java-transport-native-unixsocket = { group = "com.github.hypfvieh", name = "dbus-java-transport-native-unixsocket", version.ref = "dbusJava" }
 tink-android = { group = "com.google.crypto.tink", name = "tink-android", version.ref = "tink" }
 # Gradle plugin artifacts, used by build-logic convention plugins (compileOnly).
 android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }
