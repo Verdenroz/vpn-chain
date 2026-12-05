@@ -1,5 +1,6 @@
 package com.verdenroz.vpnchain.core.update
 
+import com.verdenroz.vpnchain.core.common.jpackageChildEnvironment
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -36,9 +37,6 @@ class DesktopAppInstaller(
     }
 }
 
-// The jpackage launcher treats a process carrying this as its own re-exec and skips the JVM arguments.
-private const val JPACKAGE_LAUNCHER_ENV = "_JPACKAGE_LAUNCHER"
-
 // Waits for this process to exit first so the preferences file is never open in two processes.
 internal fun relaunchCommand(
     pid: Long,
@@ -49,7 +47,7 @@ internal fun relaunchCommand(
     return ProcessBuilder("sh", "-c", wait, "sh", "$pid", launcher.toString()).inheritIO().apply {
         environment().apply {
             clear()
-            putAll(parentEnv - JPACKAGE_LAUNCHER_ENV)
+            putAll(jpackageChildEnvironment(parentEnv))
         }
     }
 }
