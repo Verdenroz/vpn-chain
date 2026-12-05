@@ -21,13 +21,26 @@ internal fun SniTray(
     tooltip: String,
     entries: List<TrayMenuEntry>,
     onActivate: () -> Unit,
+    onRegistered: (Boolean) -> Unit,
+    onStartFailed: () -> Unit,
 ) {
     val activate by rememberUpdatedState(onActivate)
-    val tray = remember { StatusNotifierTray(dispatch = { SwingUtilities.invokeLater(it) }, onActivate = { activate() }) }
+    val registered by rememberUpdatedState(onRegistered)
+    val tray = remember {
+        StatusNotifierTray(
+            dispatch = { SwingUtilities.invokeLater(it) },
+            onActivate = { activate() },
+            onRegistered = { registered(it) },
+        )
+    }
     val pixmaps = remember(state) { PIXMAP_SIZES.map { TrayLamp(state).toBufferedImage(it).toPixmap() } }
 
     DisposableEffect(tray) {
-        tray.start()
+        try {
+            tray.start()
+        } catch (_: Exception) {
+            onStartFailed()
+        }
         onDispose(tray::close)
     }
     LaunchedEffect(pixmaps, tooltip, entries) { tray.update(pixmaps, tooltip, entries) }

@@ -52,7 +52,16 @@ internal fun tooltipFor(state: TunnelState): StringResource = when (state) {
     TunnelState.Disconnected -> Res.string.tray_tooltip_disconnected
 }
 
+internal fun fallbackBackend(probed: TrayBackend, statusNotifierFailed: Boolean, awtSupported: Boolean): TrayBackend = when {
+    probed != TrayBackend.StatusNotifier || !statusNotifierFailed -> probed
+    awtSupported -> TrayBackend.Awt
+    else -> TrayBackend.None
+}
+
 // Hiding the window without a tray to restore it from would leave a
 // running VPN with no way to reach it.
-internal fun hideOnClose(closeToTray: Boolean, backend: TrayBackend): Boolean =
-    closeToTray && backend != TrayBackend.None
+internal fun hideOnClose(closeToTray: Boolean, backend: TrayBackend, registered: Boolean): Boolean = closeToTray && when (backend) {
+    TrayBackend.StatusNotifier -> registered
+    TrayBackend.Awt -> true
+    TrayBackend.None -> false
+}

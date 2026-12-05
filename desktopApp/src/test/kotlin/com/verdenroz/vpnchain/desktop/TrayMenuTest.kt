@@ -79,9 +79,24 @@ class TrayMenuTest {
 
     @Test
     fun `hide on close needs the setting and a tray`() {
-        assertFalse(hideOnClose(closeToTray = true, backend = TrayBackend.None))
-        assertTrue(hideOnClose(closeToTray = true, backend = TrayBackend.StatusNotifier))
-        assertTrue(hideOnClose(closeToTray = true, backend = TrayBackend.Awt))
-        assertFalse(hideOnClose(closeToTray = false, backend = TrayBackend.StatusNotifier))
+        assertFalse(hideOnClose(closeToTray = true, backend = TrayBackend.None, registered = true))
+        assertTrue(hideOnClose(closeToTray = true, backend = TrayBackend.StatusNotifier, registered = true))
+        assertTrue(hideOnClose(closeToTray = true, backend = TrayBackend.Awt, registered = false))
+        assertFalse(hideOnClose(closeToTray = false, backend = TrayBackend.StatusNotifier, registered = true))
+    }
+
+    @Test
+    fun `an unregistered status notifier item does not hide the window`() {
+        assertFalse(hideOnClose(closeToTray = true, backend = TrayBackend.StatusNotifier, registered = false))
+    }
+
+    @Test
+    fun `a failed status notifier start falls back to awt, then to none`() {
+        val sni = TrayBackend.StatusNotifier
+
+        assertEquals(sni, fallbackBackend(sni, statusNotifierFailed = false, awtSupported = true))
+        assertEquals(TrayBackend.Awt, fallbackBackend(sni, statusNotifierFailed = true, awtSupported = true))
+        assertEquals(TrayBackend.None, fallbackBackend(sni, statusNotifierFailed = true, awtSupported = false))
+        assertEquals(TrayBackend.Awt, fallbackBackend(TrayBackend.Awt, statusNotifierFailed = true, awtSupported = false))
     }
 }

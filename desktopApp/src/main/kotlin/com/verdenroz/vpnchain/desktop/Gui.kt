@@ -15,6 +15,7 @@ import com.verdenroz.vpnchain.app.di.engineModules
 import com.verdenroz.vpnchain.app.di.uiModules
 import com.verdenroz.vpnchain.core.common.appVersion
 import com.verdenroz.vpnchain.core.common.tray.TrayBackend
+import com.verdenroz.vpnchain.core.common.tray.awtTraySupported
 import com.verdenroz.vpnchain.core.common.tray.trayBackend
 import com.verdenroz.vpnchain.core.data.ChainRepository
 import com.verdenroz.vpnchain.core.data.SettingsRepository
@@ -87,10 +88,20 @@ internal fun runGui() {
         )
         val entries = trayMenu(status, labels, actions)
         val tooltip = stringResource(tooltipFor(status.state))
-        val hideWindow = hideOnClose(settings.closeToTray, backend)
+        var sniRegistered by remember { mutableStateOf(false) }
+        var sniFailed by remember { mutableStateOf(false) }
+        val activeBackend = fallbackBackend(backend, sniFailed, awtTraySupported)
+        val hideWindow = hideOnClose(settings.closeToTray, activeBackend, sniRegistered)
 
-        when (backend) {
-            TrayBackend.StatusNotifier -> SniTray(status.state, tooltip, entries) { windowVisible = true }
+        when (activeBackend) {
+            TrayBackend.StatusNotifier -> SniTray(
+                state = status.state,
+                tooltip = tooltip,
+                entries = entries,
+                onActivate = { windowVisible = true },
+                onRegistered = { sniRegistered = it },
+                onStartFailed = { sniFailed = true },
+            )
             TrayBackend.Awt -> AwtTray(status.state, tooltip, entries) { windowVisible = true }
             TrayBackend.None -> Unit
         }
