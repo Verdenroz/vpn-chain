@@ -22,6 +22,7 @@ for f in "$opt/bin/vpn-chain" "$opt/libexec/sing-box" "$opt/libexec/vpn-chain-in
     /usr/share/icons/hicolor/512x512/apps/vpn-chain.png; do
     [ -e "$f" ]
 done
+[ "$(readlink /usr/bin/vpn-chain)" = "$opt/bin/vpn-chain" ]
 [ "$(readlink -f /usr/bin/vpn-chain-killswitch)" = "$opt/libexec/vpn-chain-killswitch" ]
 getent passwd sing-box
 getent group vpn-chain
@@ -30,6 +31,11 @@ getent group vpn-chain
 systemd-analyze verify /usr/lib/systemd/system/vpn-chain-relay.service
 "$opt/libexec/sing-box" version | head -1
 "$opt/bin/vpn-chain" --version
+/usr/bin/vpn-chain --version
+code=0
+state="$(/usr/bin/vpn-chain status)" || code=$?
+[ "$code" = 3 ]
+[ "$state" = "state       not running" ]
 
 update="$opt/libexec/vpn-chain-install-update"
 ! "$update" "$(printf "0%.0s" $(seq 64))" </pkg/vpn-chain.deb

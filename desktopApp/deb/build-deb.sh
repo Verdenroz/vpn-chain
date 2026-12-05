@@ -31,6 +31,7 @@ chmod 644 "$prefix/lib/libapplauncher.so"
 find "$prefix" -type d -empty -delete
 
 install -d "$root/usr/bin"
+ln -s /opt/vpn-chain/bin/vpn-chain "$root/usr/bin/vpn-chain"
 ln -s /opt/vpn-chain/libexec/vpn-chain-killswitch "$root/usr/bin/vpn-chain-killswitch"
 
 install -d "$root/usr/lib/systemd/system" "$root/usr/lib/tmpfiles.d"
