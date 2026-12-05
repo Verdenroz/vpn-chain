@@ -17,7 +17,7 @@
 #   server/rotate-vless-identity.sh [--reality] [user@vps]
 #     --reality   regenerate the REALITY keypair only (updates REALITY_PUBKEY)
 #
-# After it finishes:  vpn-chain down && vpn-chain up
+# After it finishes:  vpn-chain-sh down && vpn-chain-sh up
 #
 # Requires jq + xray + openssl on the VPS. VPN_CHAIN_REMOTE replaces
 # "ssh TARGET". VPN_CHAIN_SSH_KEY picks the key; otherwise ssh uses its own config.
@@ -109,4 +109,4 @@ chmod 600 "$SECRETS_FILE"
 
 log "Server rotated; $SECRETS_FILE updated (backup: ${SECRETS_FILE}.bak)."
 [ "$ROTATE_REALITY" = 1 ] && log "Every device needs the new REALITY_PUBKEY, not just this one."
-log "Now re-render + reconnect:  vpn-chain down && vpn-chain up"
+log "Now re-render + reconnect:  vpn-chain-sh down && vpn-chain-sh up"

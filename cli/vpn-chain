@@ -14,11 +14,11 @@
 # Local apps reach the chain via a SOCKS5/HTTP proxy at 127.0.0.1:1080.
 #
 # Usage:
-#   vpn-chain up [protonvpn connect args...]   e.g. `vpn-chain up --country US`
-#   vpn-chain down [--disconnect-entry]       stop relay (entry app stays up by
-#                                              default; flag also drops it)
-#   vpn-chain status                           show state, exit IP, entry path
-#   vpn-chain render                           re-render the config and exit
+#   vpn-chain-sh up [protonvpn connect args...]   e.g. `vpn-chain-sh up --country US`
+#   vpn-chain-sh down [--disconnect-entry]        stop relay (entry app stays up by
+#                                                 default; flag also drops it)
+#   vpn-chain-sh status                           show state, exit IP, entry path
+#   vpn-chain-sh render                           re-render the config and exit
 set -euo pipefail
 
 # --- paths ----------------------------------------------------------------
@@ -211,7 +211,7 @@ links_here() { [ -L "$1" ] && [ "$(readlink -f "$1")" = "$SELF" ]; }
 cmd_install() {
     local legacy="$INSTALL_DIR/vpn-chain"
     mkdir -p "$INSTALL_DIR"
-    if links_here "$legacy"; then
+    if [ "$INSTALL_NAME" != vpn-chain ] && links_here "$legacy"; then
         rm -f "$legacy"
         log "Removed the old $legacy link to this script; it is now $INSTALL_NAME."
     fi
