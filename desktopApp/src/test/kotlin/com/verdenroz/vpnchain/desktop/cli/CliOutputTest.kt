@@ -21,6 +21,12 @@ class CliOutputTest {
     )
 
     @Test
+    fun `not running as text and json`() {
+        assertEquals("state       not running", notRunningText())
+        assertEquals("""{"state":"not-running"}""", notRunningJson().toString())
+    }
+
+    @Test
     fun `status as text`() {
         assertEquals(
             """

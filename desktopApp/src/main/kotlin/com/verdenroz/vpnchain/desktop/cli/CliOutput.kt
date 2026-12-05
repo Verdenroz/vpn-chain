@@ -51,6 +51,10 @@ internal fun statusText(status: EngineStatus, detail: String?): String = buildLi
     detail?.let { add("detail" to it) }
 }.joinToString("\n") { (key, value) -> "${key.padEnd(12)}$value" }
 
+internal fun notRunningText(): String = "state".padEnd(12) + "not running"
+
+internal fun notRunningJson(): JsonObject = buildJsonObject { put("state", "not-running") }
+
 internal fun statusJson(status: EngineStatus, detail: String?): JsonObject = buildJsonObject {
     put("state", status.state.label)
     put("connection", status.profile?.let(::profileJson) ?: JsonNull)

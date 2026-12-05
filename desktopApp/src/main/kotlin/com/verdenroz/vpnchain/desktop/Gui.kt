@@ -47,9 +47,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 
-internal fun runGui() {
+internal fun runGui(background: Boolean = false) {
     // Before any UI or engine exists: a second copy must never drive the shared relay unit.
-    val lock = claimOrHandOff(EnginePaths.system(), appVersion, createPlatformLogger()) ?: exitProcess(0)
+    val lock = claimOrHandOff(EnginePaths.system(), appVersion, createPlatformLogger(), show = !background) ?: exitProcess(0)
     installShutdownWatchdog()
     // Resolved from the Koin instance directly rather than through Compose
     // locals: this runs outside any KoinApplication composition.
@@ -65,7 +65,7 @@ internal fun runGui() {
 
         // The window can be closed while the chain keeps running, so the tray —
         // not the window — owns the app's lifetime from here on.
-        var windowVisible by remember { mutableStateOf(true) }
+        var windowVisible by remember { mutableStateOf(!(background && systemTrayAvailable)) }
         var raiseCount by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             koin.get<WindowRequests>().requests.collect {
