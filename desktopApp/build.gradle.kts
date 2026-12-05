@@ -20,6 +20,7 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
     implementation(libs.compose.components.resources)
+    runtimeOnly(libs.slf4j.nop)
     testImplementation(libs.kotlin.test)
 }
 
