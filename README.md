@@ -107,6 +107,13 @@ phone, also delete its WireGuard config at your VPN provider.
 Connection details stay on your devices: `~/.config/vpn-chain` (owner-only) on Linux,
 app-private storage on Android. They never go in logs or backups.
 
+## Command line
+
+On Linux the package puts `vpn-chain` on your PATH. `vpn-chain up`, `use` and `list` start
+the app in the background if it isn't running, so the tray icon appears without a window.
+`vpn-chain status` never starts it: it prints `not running` and exits 3. Run `vpn-chain`
+with no command to open the window, and `vpn-chain help` for the rest.
+
 ## Troubleshooting
 
 - **No internet on Linux after the app stopped.** The kill switch stays up until you
