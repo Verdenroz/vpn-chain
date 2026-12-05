@@ -27,7 +27,14 @@ class StatusNotifierTrayTest {
     private val connections = mutableListOf<DBusConnection>()
     private val clicks = CopyOnWriteArrayList<String>()
     private val activations = AtomicInteger()
-    private val tray = StatusNotifierTray(dispatch = { it() }, onActivate = { activations.incrementAndGet() }, connect = ::connect)
+    private val registrations = CopyOnWriteArrayList<Boolean>()
+    private val queued = CopyOnWriteArrayList<() -> Unit>()
+    private val tray = StatusNotifierTray(
+        dispatch = { it() },
+        onActivate = { activations.incrementAndGet() },
+        onRegistered = { registrations += it },
+        connect = ::connect,
+    )
 
     private fun connect(): DBusConnection =
         DBusConnectionBuilder.forAddress(address).withShared(false).build().also(connections::add)
@@ -185,5 +192,106 @@ class StatusNotifierTrayTest {
 
         awaitTrue("name release") { !probe.NameHasOwner(itemName()) }
         assertFalse(probe.NameHasOwner(itemName()))
+    }
+
+    private fun rawReply(path: String, method: String, vararg args: Any): org.freedesktop.dbus.messages.Message {
+        val bus = connect()
+        val remote = bus.getRemoteObject(itemName(), path, Properties::class.java)
+        return bus.callMethodAsync(remote, method, *args).call.getReply(5_000)
+    }
+
+    @Test
+    fun `property get replies with a variant`() {
+        startWatcher(CopyOnWriteArrayList())
+        tray.start()
+
+        assertEquals("v", rawReply(ITEM_PATH, "Get", "org.kde.StatusNotifierItem", "Id").sig)
+        assertEquals("v", rawReply(MENU_PATH, "Get", "com.canonical.dbusmenu", "Version").sig)
+        assertEquals("v", rawReply(ITEM_PATH, "Get", "org.kde.StatusNotifierItem", "ToolTip").sig)
+        assertEquals("v", rawReply(ITEM_PATH, "Get", "org.kde.StatusNotifierItem", "IconPixmap").sig)
+    }
+
+    @Test
+    fun `get all replies with a string to variant dictionary`() {
+        startWatcher(CopyOnWriteArrayList())
+        tray.start()
+
+        assertEquals("a{sv}", rawReply(ITEM_PATH, "GetAll", "org.kde.StatusNotifierItem").sig)
+    }
+
+    @Test
+    fun `get property falls back to the spec defaults`() {
+        startWatcher(CopyOnWriteArrayList())
+        tray.start()
+        tray.update(emptyList(), "tip", entries())
+        val menu = menu(itemName())
+
+        assertEquals("Open", menu.GetProperty(1, "label").value)
+        assertEquals(true, menu.GetProperty(1, "enabled").value)
+        assertEquals("standard", menu.GetProperty(1, "type").value)
+        assertEquals(true, menu.GetProperty(99, "visible").value)
+        assertEquals("", menu.GetProperty(99, "label").value)
+        assertEquals("", menu.GetProperty(1, "no-such-property").value)
+    }
+
+    @Test
+    fun `group properties covers every node when ids are empty`() {
+        startWatcher(CopyOnWriteArrayList())
+        tray.start()
+        tray.update(emptyList(), "tip", entries())
+        val menu = menu(itemName())
+
+        assertEquals(listOf(0, 1, 2, 3), menu.GetGroupProperties(IntArray(0), emptyArray()).map { it.id })
+        assertEquals(listOf(2), menu.GetGroupProperties(intArrayOf(2, 99), emptyArray()).map { it.id })
+    }
+
+    @Test
+    fun `event group runs each click and about to show asks for nothing`() {
+        startWatcher(CopyOnWriteArrayList())
+        tray.start()
+        tray.update(emptyList(), "tip", entries())
+        val menu = menu(itemName())
+
+        menu.EventGroup(arrayOf(EventStruct(1, "clicked", Variant(0), UInt32(0)), EventStruct(2, "clicked", Variant(0), UInt32(0))))
+
+        awaitTrue("clicks") { clicks.size == 2 }
+        assertEquals(listOf("Open", "Quit"), clicks.toList())
+        assertFalse(menu.AboutToShow(0))
+        val reply = menu.AboutToShowGroup(intArrayOf(0, 1))
+        assertEquals(0, reply.first.size)
+        assertEquals(0, reply.second.size)
+    }
+
+    @Test
+    fun `a click runs the entry it hit even if the menu changed before dispatch`() {
+        val deferred = StatusNotifierTray(dispatch = { queued += it }, onActivate = {}, onRegistered = {}, connect = ::connect)
+        startWatcher(CopyOnWriteArrayList())
+        deferred.start()
+        deferred.update(emptyList(), "tip", listOf(Item("a") { clicks += "a" }, Item("b") { clicks += "b" }))
+
+        menu(itemName()).Event(2, "clicked", Variant(0), UInt32(0))
+        deferred.update(emptyList(), "tip", listOf(Item("a") { clicks += "a2" }, Item("c") { clicks += "c" }))
+        queued.forEach { it() }
+        deferred.close()
+
+        assertEquals(listOf("b"), clicks.toList())
+    }
+
+    @Test
+    fun `registration is reported and withdrawn with the watcher`() {
+        startWatcher(CopyOnWriteArrayList())
+
+        tray.start()
+        awaitTrue("registered") { registrations.lastOrNull() == true }
+        tray.nameOwnerChanged(WATCHER_NAME, "")
+
+        assertEquals(false, registrations.last())
+    }
+
+    @Test
+    fun `registration fails quietly without a watcher`() {
+        tray.start()
+
+        assertEquals(listOf(false), registrations.toList())
     }
 }

@@ -24,11 +24,13 @@ internal data class TrayState(
 class StatusNotifierTray internal constructor(
     private val dispatch: (() -> Unit) -> Unit,
     private val onActivate: () -> Unit,
+    private val onRegistered: (Boolean) -> Unit,
     private val connect: () -> DBusConnection,
 ) : AutoCloseable {
 
-    constructor(dispatch: (() -> Unit) -> Unit, onActivate: () -> Unit) :
-        this(dispatch, onActivate, { DBusConnectionBuilder.forSessionBus().withShared(false).build() })
+    /** [onRegistered] reports whether a watcher currently lists the item, so callers know a bar can show it. */
+    constructor(dispatch: (() -> Unit) -> Unit, onActivate: () -> Unit, onRegistered: (Boolean) -> Unit) :
+        this(dispatch, onActivate, onRegistered, { DBusConnectionBuilder.forSessionBus().withShared(false).build() })
 
     private val state = AtomicReference(TrayState(emptyList(), "", DBusMenuLayout(emptyList())))
     private val busName = "org.kde.StatusNotifierItem-${ProcessHandle.current().pid()}-1"
@@ -36,15 +38,20 @@ class StatusNotifierTray internal constructor(
     private var watcherSubscription: AutoCloseable? = null
 
     fun start() {
-        val bus = connect()
-        connection = bus
-        bus.requestBusName(busName)
-        bus.exportObject(ITEM_PATH, ItemObject({ state.get() }, { dispatch(onActivate) }))
-        bus.exportObject(MENU_PATH, MenuObject({ state.get().layout }, dispatch))
-        watcherSubscription = bus.addSigHandler(DBus.NameOwnerChanged::class.java) { changed ->
-            if (changed.name == WATCHER_NAME && changed.newOwner.isNotEmpty()) register(bus)
+        try {
+            val bus = connect()
+            connection = bus
+            bus.requestBusName(busName)
+            bus.exportObject(ITEM_PATH, ItemObject({ state.get() }, { dispatch(onActivate) }))
+            bus.exportObject(MENU_PATH, MenuObject({ state.get().layout }, dispatch))
+            watcherSubscription = bus.addSigHandler(DBus.NameOwnerChanged::class.java) { changed ->
+                nameOwnerChanged(changed.name, changed.newOwner)
+            }
+            register(bus)
+        } catch (failure: Exception) {
+            close()
+            throw failure
         }
-        register(bus)
     }
 
     fun update(pixmaps: List<IconPixmap>, tooltip: String, entries: List<TrayMenuEntry>) {
@@ -65,11 +72,20 @@ class StatusNotifierTray internal constructor(
         bus.close()
     }
 
+    internal fun nameOwnerChanged(name: String, newOwner: String) {
+        val bus = connection ?: return
+        if (name != WATCHER_NAME) return
+        if (newOwner.isNotEmpty()) register(bus) else report(false)
+    }
+
     // The watcher can vanish between the backend probe and now; its next appearance re-registers.
     private fun register(bus: DBusConnection) {
-        runCatching {
+        val registered = runCatching {
             bus.getRemoteObject(WATCHER_NAME, "/StatusNotifierWatcher", StatusNotifierWatcher::class.java)
                 .RegisterStatusNotifierItem(busName)
-        }
+        }.isSuccess
+        report(registered)
     }
+
+    private fun report(registered: Boolean) = dispatch { onRegistered(registered) }
 }

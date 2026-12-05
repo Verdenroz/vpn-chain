@@ -2,10 +2,8 @@
 
 package com.verdenroz.vpnchain.core.common.tray
 
-import org.freedesktop.dbus.DBusPath
 import org.freedesktop.dbus.Struct
 import org.freedesktop.dbus.Tuple
-import org.freedesktop.dbus.annotations.DBusBoundProperty
 import org.freedesktop.dbus.annotations.DBusInterfaceName
 import org.freedesktop.dbus.annotations.Position
 import org.freedesktop.dbus.interfaces.DBusInterface
@@ -22,17 +20,6 @@ internal interface StatusNotifierItem : DBusInterface {
     fun SecondaryActivate(x: Int, y: Int)
     fun ContextMenu(x: Int, y: Int)
     fun Scroll(delta: Int, orientation: String)
-
-    @DBusBoundProperty fun getCategory(): String
-    @DBusBoundProperty fun getId(): String
-    @DBusBoundProperty fun getTitle(): String
-    @DBusBoundProperty fun getStatus(): String
-    @DBusBoundProperty fun getWindowId(): Int
-    @DBusBoundProperty fun getIconName(): String
-    @DBusBoundProperty fun getIconPixmap(): Array<PixmapStruct>
-    @DBusBoundProperty fun getToolTip(): ToolTipStruct
-    @DBusBoundProperty fun getItemIsMenu(): Boolean
-    @DBusBoundProperty fun getMenu(): DBusPath
 
     class NewIcon(path: String) : DBusSignal(path)
     class NewToolTip(path: String) : DBusSignal(path)
@@ -54,11 +41,6 @@ internal interface DBusMenu : DBusInterface {
     fun EventGroup(events: Array<EventStruct>): IntArray
     fun AboutToShow(id: Int): Boolean
     fun AboutToShowGroup(ids: IntArray): ReplyPair<IntArray, IntArray>
-
-    @DBusBoundProperty fun getVersion(): UInt32
-    @DBusBoundProperty fun getTextDirection(): String
-    @DBusBoundProperty fun getStatus(): String
-    @DBusBoundProperty fun getIconThemePath(): Array<String>
 
     class LayoutUpdated(path: String, revision: UInt32, parent: Int) : DBusSignal(path, revision, parent)
 }

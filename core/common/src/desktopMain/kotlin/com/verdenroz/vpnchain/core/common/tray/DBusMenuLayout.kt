@@ -21,9 +21,16 @@ internal class DBusMenuLayout(
     fun revisionFor(next: List<TrayMenuEntry>): Int =
         if (next.map(::shape) == entries.map(::shape)) revision else revision + 1
 
+    val nodes: List<MenuNode> = listOf(root) + children
+
+    fun node(id: Int): MenuNode? = nodes.firstOrNull { it.id == id }
+
+    /** Resolved at receipt so a later menu change cannot redirect the click. */
+    fun clickFor(id: Int, eventId: String): (() -> Unit)? =
+        if (eventId == "clicked") (entries.getOrNull(id - 1) as? Item)?.onClick else null
+
     fun dispatch(id: Int, eventId: String) {
-        if (eventId != "clicked") return
-        (entries.getOrNull(id - 1) as? Item)?.onClick?.invoke()
+        clickFor(id, eventId)?.invoke()
     }
 
     private fun shape(entry: TrayMenuEntry): Any = if (entry is Item) entry.label to entry.enabled else Separator
