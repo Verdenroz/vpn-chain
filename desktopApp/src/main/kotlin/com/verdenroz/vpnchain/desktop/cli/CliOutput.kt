@@ -6,6 +6,7 @@ import com.verdenroz.vpnchain.core.engine.ProfileSummary
 import com.verdenroz.vpnchain.core.model.ConnectionKind
 import com.verdenroz.vpnchain.core.model.KillSwitchState
 import com.verdenroz.vpnchain.core.model.TunnelState
+import java.nio.file.Path
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -52,6 +53,8 @@ internal fun statusText(status: EngineStatus, detail: String?): String = buildLi
 }.joinToString("\n") { (key, value) -> "${key.padEnd(12)}$value" }
 
 internal fun notRunningText(): String = "state".padEnd(12) + "not running"
+
+internal fun notRunningError(socket: Path): String = "vpn-chain: no vpn-chain engine is running (nothing at $socket)"
 
 internal fun notRunningJson(): JsonObject = buildJsonObject { put("state", "not-running") }
 

@@ -48,8 +48,8 @@ class EngineStarterTest {
 
     @Test
     fun `linux without a display refuses`() {
-        assertTrue(startRefusal(app, linux = true, env = emptyMap())!!.contains("display"))
-        assertNull(startRefusal(app, linux = true, env = mapOf("WAYLAND_DISPLAY" to "wayland-0")))
+        assertTrue("X display" in startRefusal(app, linux = true, env = emptyMap())!!)
+        assertTrue("X display" in startRefusal(app, linux = true, env = mapOf("WAYLAND_DISPLAY" to "wayland-0"))!!)
         assertNull(startRefusal(app, linux = true, env = display))
     }
 

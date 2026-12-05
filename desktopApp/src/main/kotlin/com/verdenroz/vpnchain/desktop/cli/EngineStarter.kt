@@ -15,8 +15,8 @@ internal fun startsEngine(command: Command): Boolean =
 /** Why the app can't be started from here, or null when it can. */
 internal fun startRefusal(appPath: String?, linux: Boolean, env: Map<String, String>): String? = when {
     appPath == null -> "this build can't start the app by itself; run ./gradlew :desktopApp:run"
-    linux && "DISPLAY" !in env && "WAYLAND_DISPLAY" !in env ->
-        "no display to start vpn-chain on; open VPN Chain from a desktop session"
+    linux && "DISPLAY" !in env ->
+        "the app needs an X display (XWayland on Wayland) to start; open VPN Chain from a desktop session"
     else -> null
 }
 

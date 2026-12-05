@@ -27,6 +27,14 @@ class CliOutputTest {
     }
 
     @Test
+    fun `not running error names the socket`() {
+        assertEquals(
+            "vpn-chain: no vpn-chain engine is running (nothing at /run/user/1000/vpn-chain/control.sock)",
+            notRunningError(java.nio.file.Path.of("/run/user/1000/vpn-chain/control.sock")),
+        )
+    }
+
+    @Test
     fun `status as text`() {
         assertEquals(
             """

@@ -60,7 +60,7 @@ private fun connectOrStart(command: Command): EngineClient? {
 
 private fun reportNotRunning(invocation: Invocation, out: PrintStream, err: PrintStream): Int {
     if (invocation.command !is Command.Status) {
-        err.println("vpn-chain isn't running")
+        err.println(notRunningError(EnginePaths.system().socket))
         return 1
     }
     out.println(if (invocation.json) notRunningJson().toString() else notRunningText())
