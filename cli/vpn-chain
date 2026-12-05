@@ -28,6 +28,7 @@ SECRETS_FILE="${VPN_CHAIN_SECRETS:-$HOME/.config/vpn-chain/secrets.env}"
 TEMPLATE="${VPN_CHAIN_TEMPLATE:-$REPO/config-templates/sing-box-chain.template.json}"
 SINGBOX_BIN="${SINGBOX_BIN:-/usr/bin/sing-box}"
 INSTALL_DIR="${VPN_CHAIN_BIN_DIR:-$HOME/.local/bin}"
+INSTALL_NAME="${VPN_CHAIN_INSTALL_NAME:-vpn-chain-sh}"
 RUNDIR="${XDG_RUNTIME_DIR:-/tmp}/vpn-chain"
 RENDERED="$RUNDIR/sing-box.json"
 PIDFILE="$RUNDIR/relay.pid"
@@ -201,15 +202,24 @@ cmd_status() {
   fi
 }
 
-# Symlink this script into a PATH dir so `vpn-chain` works from anywhere.
+# True when $1 is a symlink that resolves to this script.
+links_here() { [ -L "$1" ] && [ "$(readlink -f "$1")" = "$SELF" ]; }
+
+# Symlink this script into a PATH dir so it runs from anywhere. The name stays
+# off `vpn-chain`, which the app's own command line owns.
 # readlink -f resolves the symlink back to the repo, so config paths still work.
 cmd_install() {
+    local legacy="$INSTALL_DIR/vpn-chain"
     mkdir -p "$INSTALL_DIR"
-    ln -sf "$SELF" "$INSTALL_DIR/vpn-chain"
-    log "Installed: $INSTALL_DIR/vpn-chain -> $SELF"
+    if links_here "$legacy"; then
+        rm -f "$legacy"
+        log "Removed the old $legacy link to this script; it is now $INSTALL_NAME."
+    fi
+    ln -sf "$SELF" "$INSTALL_DIR/$INSTALL_NAME"
+    log "Installed: $INSTALL_DIR/$INSTALL_NAME -> $SELF"
     case ":$PATH:" in
         *":$INSTALL_DIR:"*)
-            log "$INSTALL_DIR is on PATH — run 'vpn-chain status' from anywhere." ;;
+            log "$INSTALL_DIR is on PATH — run '$INSTALL_NAME status' from anywhere." ;;
         *)
             warn "$INSTALL_DIR is not on PATH yet. Add it:"
             printf '  fish:      fish_add_path %s\n' "$INSTALL_DIR" >&2
@@ -218,12 +228,13 @@ cmd_install() {
 }
 
 cmd_uninstall() {
-    local link="$INSTALL_DIR/vpn-chain"
-    if [ -L "$link" ] && [ "$(readlink -f "$link")" = "$SELF" ]; then
-        rm -f "$link"; log "Removed $link"
-    else
-        log "Not installed at $link"
-    fi
+    local link removed=0
+    for link in "$INSTALL_DIR/$INSTALL_NAME" "$INSTALL_DIR/vpn-chain"; do
+        if links_here "$link"; then
+            rm -f "$link"; log "Removed $link"; removed=1
+        fi
+    done
+    [ "$removed" = 1 ] || log "Not installed in $INSTALL_DIR"
 }
 
 case "${1:-}" in
