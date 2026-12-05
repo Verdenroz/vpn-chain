@@ -111,6 +111,7 @@ app-private storage on Android. They never go in logs or backups.
 
 On Linux the package puts `vpn-chain` on your PATH. `vpn-chain up`, `use` and `list` start
 the app in the background if it isn't running, so the tray icon appears without a window.
+An app started this way doesn't connect until `vpn-chain up`.
 `vpn-chain status` never starts it: it prints `not running` and exits 3. Run `vpn-chain`
 with no command to open the window, and `vpn-chain help` for the rest. An older
 `~/.local/bin/vpn-chain` link from the bash CLI shadows the packaged command: re-run

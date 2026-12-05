@@ -54,7 +54,7 @@ internal fun runGui(background: Boolean = false) {
     // Resolved from the Koin instance directly rather than through Compose
     // locals: this runs outside any KoinApplication composition.
     val koin = startKoin { modules(engineModules + controlServerModule + uiModules) }.koin
-    startHostedEngine(koin, lock, onUnserved = { if (background) exitProcess(1) })
+    startHostedEngine(koin, lock, resume = !background, onUnserved = { if (background) exitProcess(1) })
     application {
         val chain = remember { koin.get<ChainRepository>() }
         val settingsRepository = remember { koin.get<SettingsRepository>() }
