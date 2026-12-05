@@ -10,3 +10,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.compose.compiler) apply false
 }
+
+tasks.register("test") {
+    dependsOn(gradle.includedBuild("build-logic").task(":convention:test"))
+}

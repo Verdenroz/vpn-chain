@@ -30,6 +30,8 @@ getent group vpn-chain
 systemd-analyze verify /usr/lib/systemd/system/vpn-chain-relay.service
 "$opt/libexec/sing-box" version | head -1
 "$opt/bin/vpn-chain" --version
+[ "$(grep -c "^app.classpath=" "$opt/lib/app/vpn-chain.cfg")" = 1 ]
+[ "$(sed "s|\$APPDIR|$opt/lib/app|g" "$opt/lib/app/vpn-chain.cfg" | wc -c)" -lt 4096 ]
 
 update="$opt/libexec/vpn-chain-install-update"
 ! "$update" "$(printf "0%.0s" $(seq 64))" </pkg/vpn-chain.deb

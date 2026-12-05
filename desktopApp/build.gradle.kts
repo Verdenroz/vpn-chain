@@ -1,6 +1,7 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("vpnchain.compose.multiplatform")
+    id("vpnchain.desktop.app")
 }
 
 val appVersion = providers.gradleProperty("vpnchain.version").getOrElse("0.1.0")
