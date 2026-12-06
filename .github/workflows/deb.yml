@@ -12,6 +12,7 @@ on:
       - "cli/systemd/**"
       - "server/lib/pins.sh"
       - "server/tests/fetch-singbox.sh"
+      - "build-logic/**"
       - "gradle/libs.versions.toml"
       - "gradle.properties"
       - ".github/workflows/deb.yml"
