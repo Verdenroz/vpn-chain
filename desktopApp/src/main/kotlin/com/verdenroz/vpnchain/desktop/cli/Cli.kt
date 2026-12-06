@@ -34,16 +34,12 @@ internal fun runCli(args: List<String>): Int {
         return 0
     }
     if (!controlSocketSupported) {
-        err.println("vpn-chain: the command line isn't supported on this platform yet; use vpn-chain-gui")
+        err.println("vpn-chain: the command line isn't supported on this platform yet; open VPN Chain")
         return 1
     }
     return try {
-        EngineClient.connect(EnginePaths.system().socket, appVersion).use {
-            Session(it, invocation.json, out, err).run(invocation.command)
-        }
-    } catch (e: EngineUnavailableException) {
-        err.println("vpn-chain: ${e.message}; open vpn-chain-gui to start it")
-        1
+        val client = connectOrStart(invocation.command) ?: return reportNotRunning(invocation, out, err)
+        client.use { Session(it, invocation.json, out, err).run(invocation.command) }
     } catch (e: IOException) {
         err.println("vpn-chain: ${e.message}")
         1
@@ -52,6 +48,26 @@ internal fun runCli(args: List<String>): Int {
         1
     }
 }
+
+private fun connectOrStart(command: Command): EngineClient? {
+    val socket = EnginePaths.system().socket
+    return try {
+        EngineClient.connect(socket, appVersion)
+    } catch (e: EngineUnavailableException) {
+        if (startsEngine(command)) startEngine(socket) else null
+    }
+}
+
+private fun reportNotRunning(invocation: Invocation, out: PrintStream, err: PrintStream): Int {
+    if (invocation.command !is Command.Status) {
+        err.println(notRunningError(EnginePaths.system().socket))
+        return 1
+    }
+    out.println(if (invocation.json) notRunningJson().toString() else notRunningText())
+    return NOT_RUNNING_EXIT
+}
+
+private const val NOT_RUNNING_EXIT = 3
 
 /**
  * Whether [status] ends an `up` wait: up, stopped, or an error nothing will

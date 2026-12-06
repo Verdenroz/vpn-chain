@@ -62,6 +62,43 @@ class ChainSupervisorTest {
     }
 
     @Test
+    fun `a launch that does not resume neither connects nor redials a saved intent`() = runTest {
+        val world = SupervisorWorld(this, settings = settings(autoConnectOnLaunch = true))
+        world.chain.connectionIntent.value = true
+
+        world.run(resume = false)
+        advanceTimeBy(ReconnectPolicy.MAX_DELAY_MS)
+
+        assertEquals(0, world.chain.connectCalls)
+        assertEquals(0, world.chain.reconnectCalls)
+    }
+
+    @Test
+    fun `a launch that resumes redials a saved intent`() = runTest {
+        val world = SupervisorWorld(this)
+        world.chain.connectionIntent.value = true
+
+        world.run()
+        advanceTimeBy(ReconnectPolicy.delayForAttemptMillis(1) + SETTLE_MS)
+
+        assertEquals(1, world.chain.reconnectCalls)
+    }
+
+    @Test
+    fun `a launch that does not resume still supervises a connection made later`() = runTest {
+        val world = SupervisorWorld(this)
+        world.run(resume = false)
+        advanceTimeBy(SETTLE_MS)
+
+        world.chain.connect()
+        advanceTimeBy(SETTLE_MS)
+        world.chain.emit(TunnelState.Error)
+        advanceTimeBy(ReconnectPolicy.delayForAttemptMillis(1) + SETTLE_MS)
+
+        assertEquals(1, world.chain.reconnectCalls)
+    }
+
+    @Test
     fun `reconnects after an unexpected drop while the user wants to be connected`() = runTest {
         val world = SupervisorWorld(this, initialState = TunnelState.Connected)
         world.chain.connectionIntent.value = true
@@ -468,8 +505,8 @@ private class SupervisorWorld(
     )
 
     /** backgroundScope so the supervisor's endless retry loop is torn down with the test. */
-    fun run() {
-        scope.backgroundScope.launch { supervisor.run() }
+    fun run(resume: Boolean = true) {
+        scope.backgroundScope.launch { supervisor.run(resume) }
     }
 }
 

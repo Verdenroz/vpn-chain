@@ -34,7 +34,7 @@ log "Building the kill-switch helper..."
 KILLSWITCH_BIN="$REPO/cli/killswitch/vpn-chain-killswitch"
 log "Granting CAP_NET_ADMIN to $KILLSWITCH_BIN..."
 sudo setcap cap_net_admin=eip "$KILLSWITCH_BIN"
-ok "Kill-switch helper ready. Put it on PATH: cli/vpn-chain install (or symlink it yourself)."
+ok "Kill-switch helper ready. Put it on PATH: cli/vpn-chain install (installs as vpn-chain-sh), or symlink it yourself."
 
 # --- 2. the relay service ----------------------------------------------------
 # A file capability on sing-box lives on the inode, so every package upgrade

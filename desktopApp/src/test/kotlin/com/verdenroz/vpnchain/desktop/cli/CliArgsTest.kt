@@ -3,8 +3,16 @@ package com.verdenroz.vpnchain.desktop.cli
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CliArgsTest {
+
+    @Test
+    fun `usage points at the app without a gui command`() {
+        assertFalse("vpn-chain-gui" in USAGE)
+        assertTrue("with no command" in USAGE)
+    }
 
     @Test
     fun `no arguments asks for help`() {

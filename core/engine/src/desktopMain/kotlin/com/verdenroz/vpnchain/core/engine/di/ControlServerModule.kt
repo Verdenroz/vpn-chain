@@ -44,14 +44,20 @@ val controlServerModule = module {
 /**
  * Starts the engine in this process and serves the control socket for it.
  * [lock] comes from `claimOrHandOff`; the server holds it until it stops.
+ * [onUnserved] runs when the socket could not be served and the lock was released.
+ * [resume] is passed to [startEngine].
  */
-fun startHostedEngine(koin: Koin, lock: EngineLock) {
-    startEngine(koin)
-    try {
-        if (koin.get<ControlServer>().start(lock) == null) lock.close()
+fun startHostedEngine(koin: Koin, lock: EngineLock, resume: Boolean = true, onUnserved: () -> Unit = {}) {
+    startEngine(koin, resume)
+    val served = try {
+        koin.get<ControlServer>().start(lock) != null
     } catch (e: IOException) {
-        lock.close()
         koin.get<Logger>().e(TAG, "cannot serve ${koin.get<EnginePaths>().socket}", e)
+        false
+    }
+    if (!served) {
+        lock.close()
+        onUnserved()
     }
 }
 

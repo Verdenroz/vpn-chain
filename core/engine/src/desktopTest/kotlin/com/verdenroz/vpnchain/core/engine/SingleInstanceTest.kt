@@ -5,6 +5,7 @@ import java.net.UnixDomainSocketAddress
 import java.nio.channels.ServerSocketChannel
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.io.path.deleteRecursively
@@ -47,6 +48,25 @@ class SingleInstanceTest {
         assertNull(claimOrHandOff(paths, "1.2.3", SilentLogger))
         assertNull(claimOrHandOff(paths, "1.2.3", SilentLogger))
         assertEquals(2, shows.get())
+    }
+
+    @Test
+    fun `a hidden launch finds the holder without asking it to show`() {
+        serve(claimOrHandOff(paths, "1.2.3", SilentLogger)!!)
+
+        assertNull(claimOrHandOff(paths, "1.2.3", SilentLogger, show = false))
+        assertEquals(0, shows.get())
+    }
+
+    @Test
+    fun `hidden launches racing for the lock leave one holder and no shows`() {
+        val results = List(2) { CompletableFuture<EngineLock?>() }
+        results.forEach { result ->
+            thread { result.complete(claimOrHandOff(paths, "1.2.3", SilentLogger, show = false)?.also(::serve)) }
+        }
+
+        assertEquals(1, results.count { it.get() != null })
+        assertEquals(0, shows.get())
     }
 
     @Test

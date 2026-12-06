@@ -24,12 +24,15 @@ internal val USAGE = """
                               connect, switching to NAME (a saved connection's name or id) first;
                               waits up to S seconds (default $DEFAULT_UP_TIMEOUT_SECONDS) while the engine redials
       down                    disconnect
-      status [--watch]        show the chain's state; --watch follows it
+      status [--watch]        show the chain's state; --watch follows it;
+                              exits 3 when the app isn't running
       list                    list saved connections
       use NAME                make NAME the active connection
       logs [-n N]             print the newest N buffered log lines (default: all)
 
-    --json prints machine-readable output. Run vpn-chain-gui for the window.
+    up, use and list start the app in the background when it isn't running;
+    the other commands never do.
+    --json prints machine-readable output. Run vpn-chain with no command to open the window.
 """.trimIndent()
 
 internal fun parse(args: List<String>): Invocation {

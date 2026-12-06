@@ -22,6 +22,7 @@ for f in "$opt/bin/vpn-chain" "$opt/libexec/sing-box" "$opt/libexec/vpn-chain-in
     [ -e "$f" ]
 done
 [ "$(cat "$opt/libexec/artifact-key")" = linux-x64-arch ]
+[ "$(readlink /usr/bin/vpn-chain)" = "$opt/bin/vpn-chain" ]
 [ "$(readlink -f /usr/bin/vpn-chain-killswitch)" = "$opt/libexec/vpn-chain-killswitch" ]
 getent passwd sing-box
 getent group vpn-chain
@@ -32,6 +33,11 @@ systemd-analyze verify /usr/lib/systemd/system/vpn-chain-relay.service
 "$opt/bin/vpn-chain" --version
 [ "$(grep -c "^app.classpath=" "$opt/lib/app/vpn-chain.cfg")" = 1 ]
 [ "$(sed "s|\$APPDIR|$opt/lib/app|g" "$opt/lib/app/vpn-chain.cfg" | wc -c)" -lt 4096 ]
+/usr/bin/vpn-chain --version
+code=0
+state="$(/usr/bin/vpn-chain status)" || code=$?
+[ "$code" = 3 ]
+[ "$state" = "state       not running" ]
 
 update="$opt/libexec/vpn-chain-install-update"
 fails "$update" "$(printf "0%.0s" $(seq 64))" </pkg/vpn-chain.pkg.tar.zst

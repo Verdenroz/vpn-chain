@@ -26,6 +26,7 @@ package() {
   find "$prefix" -type d -empty -delete
 
   install -d "$pkgdir/usr/bin"
+  ln -s /opt/vpn-chain/bin/vpn-chain "$pkgdir/usr/bin/vpn-chain"
   ln -s /opt/vpn-chain/libexec/vpn-chain-killswitch "$pkgdir/usr/bin/vpn-chain-killswitch"
 
   install -d "$pkgdir/usr/lib/systemd/system" "$pkgdir/usr/lib/tmpfiles.d"

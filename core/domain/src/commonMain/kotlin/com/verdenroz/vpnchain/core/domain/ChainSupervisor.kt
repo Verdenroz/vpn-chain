@@ -53,9 +53,13 @@ class ChainSupervisor(
 
     private val silentAttempts = ArrayDeque<Long>()
 
-    suspend fun run(): Unit = coroutineScope {
-        launch { connectOnLaunch() }
-        launch { superviseDrops() }
+    /**
+     * [resume] false starts with the tunnel as the user left it: nothing connects
+     * or redials until a connection is made explicitly, then drops are supervised as usual.
+     */
+    suspend fun run(resume: Boolean = true): Unit = coroutineScope {
+        if (resume) launch { connectOnLaunch() }
+        launch { superviseDrops(resume) }
         launch { clearCutOffOnNewProfile() }
     }
 
@@ -76,10 +80,11 @@ class ChainSupervisor(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private suspend fun superviseDrops() {
+    private suspend fun superviseDrops(resume: Boolean) {
         var attempt = 0
         chain.status
             .map { it.state }
+            .dropWhile { !resume && (it == TunnelState.Disconnected || it == TunnelState.Error) }
             .distinctUntilChanged()
             .collectLatest { state ->
                 when (state) {

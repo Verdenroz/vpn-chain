@@ -13,9 +13,11 @@ import org.koin.core.Koin
  *
  * [ChainSupervisor] has to be watching before the first drop, and must outlive
  * any ViewModel on screen when one happens.
+ *
+ * [resume] false leaves the tunnel down at launch, whatever the saved settings and intent say.
  */
-fun startEngine(koin: Koin) {
+fun startEngine(koin: Koin, resume: Boolean = true) {
     startDataWatchers(koin)
     val supervisor = koin.get<ChainSupervisor>()
-    koin.get<CoroutineScope>(applicationScopeQualifier).launch { supervisor.run() }
+    koin.get<CoroutineScope>(applicationScopeQualifier).launch { supervisor.run(resume) }
 }

@@ -46,7 +46,8 @@ desktopApp/deb/test-install.sh dist/vpn-chain_*_amd64.deb debian:trixie-slim
 on Debian or Ubuntu or in a container. The package holds the app image, the pinned
 `sing-box` and the helper under `/opt/vpn-chain`, the relay unit, the polkit rules
 and the update action. The helper alone carries a file capability, set in `postinst`;
-`sing-box` gets its capabilities from the unit. `test-install.sh` installs, removes
+`sing-box` gets its capabilities from the unit. `/usr/bin/vpn-chain` links to the
+launcher, which `test-install.sh` runs. `test-install.sh` installs, removes
 and purges the package in a container with no privileges and no systemd. The
 `deb` workflow runs all of this on every change to the files it packages.
 

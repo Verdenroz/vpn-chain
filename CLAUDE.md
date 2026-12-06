@@ -45,7 +45,7 @@ Also `core/common` (app scope, dispatchers, tray, autostart), `core/logging`,
 `core/geoip` (bundled range table for the map). Apply a convention plugin from
 `build-logic/convention/` to a new module instead of configuring Gradle by hand.
 
-Outside Gradle: `cli/vpn-chain` (bash CLI), `cli/*.sh` with `cli/systemd`,
+Outside Gradle: `cli/vpn-chain` (bash CLI, installs as `vpn-chain-sh`; the packaged `vpn-chain` is the app's own CLI), `cli/*.sh` with `cli/systemd`,
 `cli/polkit` and `cli/killswitch/` (desktop install and setup), `server/` (VPS
 provisioning, devices, rotation, Docker test suites), `relay/`
 (Rust workspace: `relayd` and its xray API client), `config-templates/` (CLI and third-party client configs).
