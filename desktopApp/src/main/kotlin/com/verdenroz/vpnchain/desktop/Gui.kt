@@ -8,15 +8,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
-import androidx.compose.ui.window.rememberTrayState
 import com.verdenroz.vpnchain.app.VpnChainApp
 import com.verdenroz.vpnchain.app.di.engineModules
 import com.verdenroz.vpnchain.app.di.uiModules
 import com.verdenroz.vpnchain.core.common.appVersion
-import com.verdenroz.vpnchain.core.common.systemTrayAvailable
+import com.verdenroz.vpnchain.core.common.tray.TrayBackend
+import com.verdenroz.vpnchain.core.common.tray.awtTraySupported
+import com.verdenroz.vpnchain.core.common.tray.trayBackend
 import com.verdenroz.vpnchain.core.data.ChainRepository
 import com.verdenroz.vpnchain.core.data.SettingsRepository
 import com.verdenroz.vpnchain.core.engine.EnginePaths
@@ -26,7 +26,6 @@ import com.verdenroz.vpnchain.core.engine.di.controlServerModule
 import com.verdenroz.vpnchain.core.engine.di.startHostedEngine
 import com.verdenroz.vpnchain.core.logging.createPlatformLogger
 import com.verdenroz.vpnchain.core.model.ChainStatus
-import com.verdenroz.vpnchain.core.model.TunnelState
 import com.verdenroz.vpnchain.core.model.UserSettings
 import com.verdenroz.vpnchain.desktop.generated.resources.Res
 import com.verdenroz.vpnchain.desktop.generated.resources.app_icon
@@ -35,11 +34,7 @@ import com.verdenroz.vpnchain.desktop.generated.resources.tray_connect
 import com.verdenroz.vpnchain.desktop.generated.resources.tray_disconnect
 import com.verdenroz.vpnchain.desktop.generated.resources.tray_open
 import com.verdenroz.vpnchain.desktop.generated.resources.tray_quit
-import com.verdenroz.vpnchain.desktop.generated.resources.tray_tooltip_connected
 import com.verdenroz.vpnchain.desktop.generated.resources.tray_unblock_network
-import com.verdenroz.vpnchain.desktop.generated.resources.tray_tooltip_connecting
-import com.verdenroz.vpnchain.desktop.generated.resources.tray_tooltip_disconnected
-import com.verdenroz.vpnchain.desktop.generated.resources.tray_tooltip_error
 import com.verdenroz.vpnchain.desktop.generated.resources.window_title
 import kotlin.system.exitProcess
 import kotlinx.coroutines.launch
@@ -55,6 +50,7 @@ internal fun runGui() {
     // locals: this runs outside any KoinApplication composition.
     val koin = startKoin { modules(engineModules + controlServerModule + uiModules) }.koin
     startHostedEngine(koin, lock)
+    val backend = trayBackend
     application {
         val chain = remember { koin.get<ChainRepository>() }
         val settingsRepository = remember { koin.get<SettingsRepository>() }
@@ -73,58 +69,47 @@ internal fun runGui() {
                 raiseCount++
             }
         }
-        val trayState = rememberTrayState()
-        // Connecting counts: the kill switch can already be up, and Cancel has to reach it.
-        val up = status.state == TunnelState.Connected || status.state == TunnelState.Connecting
+        val labels = TrayLabels(
+            open = stringResource(Res.string.tray_open),
+            connect = stringResource(Res.string.tray_connect),
+            disconnect = stringResource(Res.string.tray_disconnect),
+            cancel = stringResource(Res.string.tray_cancel),
+            unblock = stringResource(Res.string.tray_unblock_network),
+            quit = stringResource(Res.string.tray_quit),
+        )
         var quitPrompt by remember { mutableStateOf(false) }
         val quit = { if (status.networkBlocked) quitPrompt = true else exitApplication() }
-        // Hiding the window without a tray to restore it from would leave a
-        // running VPN with no way to reach it.
-        val hideOnClose = settings.closeToTray && systemTrayAvailable
-
-        if (systemTrayAvailable) Tray(
-            state = trayState,
-            icon = remember(status.state) { TrayLamp(status.state) },
-            tooltip = stringResource(
-                when (status.state) {
-                    TunnelState.Connected -> Res.string.tray_tooltip_connected
-                    TunnelState.Connecting -> Res.string.tray_tooltip_connecting
-                    TunnelState.Error -> Res.string.tray_tooltip_error
-                    TunnelState.Disconnected -> Res.string.tray_tooltip_disconnected
-                },
-            ),
-            onAction = { windowVisible = true },
-            menu = {
-                Item(stringResource(Res.string.tray_open), onClick = { windowVisible = true })
-                Item(
-                    stringResource(
-                        when (status.state) {
-                            TunnelState.Connected -> Res.string.tray_disconnect
-                            TunnelState.Connecting -> Res.string.tray_cancel
-                            TunnelState.Disconnected, TunnelState.Error -> Res.string.tray_connect
-                        },
-                    ),
-                    // The same repository call the Connect button makes,
-                    // so the tray never drives the tunnel by a second path.
-                    onClick = {
-                        scope.launch { if (up) chain.disconnect() else chain.connect() }
-                    },
-                )
-                if (status.blockedWhileDown) {
-                    Item(
-                        stringResource(Res.string.tray_unblock_network),
-                        onClick = { scope.launch { chain.disconnect() } },
-                    )
-                }
-                Separator()
-                Item(stringResource(Res.string.tray_quit), onClick = quit)
-            },
+        // The same repository calls the buttons make, so the tray never drives the tunnel by a second path.
+        val actions = TrayActions(
+            open = { windowVisible = true },
+            connect = { scope.launch { chain.connect() } },
+            disconnect = { scope.launch { chain.disconnect() } },
+            quit = quit,
         )
+        val entries = trayMenu(status, labels, actions)
+        val tooltip = stringResource(tooltipFor(status.state))
+        var sniRegistered by remember { mutableStateOf(false) }
+        var sniFailed by remember { mutableStateOf(false) }
+        val activeBackend = fallbackBackend(backend, sniFailed, awtTraySupported)
+        val hideWindow = hideOnClose(settings.closeToTray, activeBackend, sniRegistered)
+
+        when (activeBackend) {
+            TrayBackend.StatusNotifier -> SniTray(
+                state = status.state,
+                tooltip = tooltip,
+                entries = entries,
+                onActivate = { windowVisible = true },
+                onRegistered = { sniRegistered = it },
+                onStartFailed = { sniFailed = true },
+            )
+            TrayBackend.Awt -> AwtTray(status.state, tooltip, entries) { windowVisible = true }
+            TrayBackend.None -> Unit
+        }
 
         if (windowVisible) {
             Window(
                 onCloseRequest = {
-                    if (hideOnClose) windowVisible = false else quit()
+                    if (hideWindow) windowVisible = false else quit()
                 },
                 title = stringResource(Res.string.window_title),
                 icon = painterResource(Res.drawable.app_icon),

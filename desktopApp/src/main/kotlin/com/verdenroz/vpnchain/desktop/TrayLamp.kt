@@ -2,10 +2,17 @@ package com.verdenroz.vpnchain.desktop
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.verdenroz.vpnchain.core.model.TunnelState
+import java.awt.image.BufferedImage
 
 /**
  * The tray icon: a state-colored dot.
@@ -44,4 +51,13 @@ internal fun TunnelState.lampColor(): Color = when (this) {
     TunnelState.Connecting -> Color(0xFFFBBF24)
     TunnelState.Error -> Color(0xFFEF4444)
     TunnelState.Disconnected -> Color(0xFF6B7280)
+}
+
+internal fun Painter.toBufferedImage(px: Int): BufferedImage {
+    val bitmap = ImageBitmap(px, px)
+    val extent = Size(px.toFloat(), px.toFloat())
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), extent) {
+        with(this@toBufferedImage) { draw(extent) }
+    }
+    return bitmap.toAwtImage()
 }
