@@ -31,6 +31,8 @@ getent group vpn-chain
 systemd-analyze verify /usr/lib/systemd/system/vpn-chain-relay.service
 "$opt/libexec/sing-box" version | head -1
 "$opt/bin/vpn-chain" --version
+[ "$(grep -c "^app.classpath=" "$opt/lib/app/vpn-chain.cfg")" = 1 ]
+[ "$(sed "s|\$APPDIR|$opt/lib/app|g" "$opt/lib/app/vpn-chain.cfg" | wc -c)" -lt 4096 ]
 /usr/bin/vpn-chain --version
 code=0
 state="$(/usr/bin/vpn-chain status)" || code=$?

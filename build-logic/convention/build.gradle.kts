@@ -24,6 +24,11 @@ dependencies {
     compileOnly(libs.kotlin.gradlePlugin)
     compileOnly(libs.compose.gradlePlugin)
     compileOnly(libs.composeCompiler.gradlePlugin)
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 gradlePlugin {
@@ -39,6 +44,10 @@ gradlePlugin {
         register("composeMultiplatform") {
             id = "vpnchain.compose.multiplatform"
             implementationClass = "ComposeMultiplatformConventionPlugin"
+        }
+        register("desktopApp") {
+            id = "vpnchain.desktop.app"
+            implementationClass = "DesktopAppConventionPlugin"
         }
         register("androidApplication") {
             id = "vpnchain.android.application"
